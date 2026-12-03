@@ -20,7 +20,8 @@ from django.db import models
 from django.contrib.auth.models import User
 from datetime import datetime
 import zoneinfo
-
+from PIL import Image
+from pyzbar.pyzbar import decode
 import logging
 import string
 import random
@@ -81,10 +82,10 @@ class Enrollment(models.Model):
 # Lecture
 # ---------------------------------------------------------------------------
 def generate_qr_code():
-    """generate a random 32 character qr code"""
+    """generate a random 16 character qr code"""
     return "".join(
         random.SystemRandom().choices(
-            string.ascii_letters + string.digits, k=32
+            string.ascii_letters + string.digits, k=16
         )
     )
 
@@ -132,3 +133,15 @@ def getUploadsForCourse(course):
                 valid_uploads.append(upload)
 
     return valid_uploads
+
+def decodeQR(image):
+    try:
+        picture=Image.open(image)
+        codes=decode(picture)
+        for code in codes:
+            if code.type == "QRCODE":
+                return code.data.decode("utf-8")
+    except (OSError, ValueError):
+        return None
+
+    return None

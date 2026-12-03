@@ -16,7 +16,7 @@ from .models import InstructorProfile, StudentProfile,Course, Enrollment, Lectur
 import zoneinfo
 import json
 import io
-
+from .models import decodeQR
 
 # from .models import (InstructorProfile, StudentProfile, Course, Enrollment,
 #                      Lecture, QRCodeUpload, is_instructor, is_student,
@@ -172,6 +172,8 @@ def createLecture(request):
         return HttpResponseBadRequest("Choose an existing course.")
 
     lecture = Lecture(course=courses[0],date=datetime.now(CDT).date())
+    if "qrdata" in request.POST:
+        lecture.qr_code = request.POST["qrdata"]
     lecture.save()
     return HttpResponse("Lecture created successfully.", status=200)
 
@@ -190,8 +192,17 @@ def createQRCodeUpload(request):
     if image is None:
         return HttpResponseBadRequest("Choose an image.")
 
-    upload = QRCodeUpload(student=students[0],image=image)
+    qr_data = decodeQR(image)
+    lecture=None
+    if qr_data is not None:
+        lectures = Lecture.objects.filter(qr_code=qr_data)
+        if lectures.count()>0:
+            lecture=lectures[0]
+    upload = QRCodeUpload(student=students[0],image=image,lecture=lecture)
     upload.save()
+
+    if lecture is None:
+        return JsonResponse({"error": "Invalid QR code"}, status=400)
     return HttpResponse("QR code uploaded successfully.", status=200)
 
 def dumpUploads(request):
